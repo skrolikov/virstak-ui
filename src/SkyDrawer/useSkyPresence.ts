@@ -66,7 +66,11 @@ export function useSkyPresence(stack: SkyDrawerPanel[]) {
   );
   const [tracked, setTracked] = useState(stack);
 
-  if (tracked !== stack) {
+  const sameIds =
+    tracked.length === stack.length &&
+    tracked.every((item, index) => item.id === stack[index]?.id);
+
+  if (!sameIds) {
     setTracked(stack);
     setLive((current) => {
       const next = reconcile(current, stack);

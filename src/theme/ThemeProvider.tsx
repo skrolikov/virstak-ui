@@ -92,7 +92,7 @@ export function ThemeProvider({
     const target = root ?? document.documentElement;
     const update = () => {
       const next = resolveTheme(storedPreference);
-      setThemeState(next);
+      setThemeState((current) => (current === next ? current : next));
       applyTheme(target, attribute, next);
       try {
         window.localStorage.setItem(storageKey, storedPreference);

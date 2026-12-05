@@ -26,7 +26,14 @@ export function useOverlayPortal() {
     if (typeof document === "undefined") return;
 
     const update = () => {
-      setAttrs(readOverlayScopeAttrs(resolveOverlaySource(ctx?.source ?? null)));
+      const next = readOverlayScopeAttrs(resolveOverlaySource(ctx?.source ?? null));
+      setAttrs((prev) =>
+        prev["data-theme"] === next["data-theme"] &&
+        prev["data-design"] === next["data-design"] &&
+        prev["data-product"] === next["data-product"]
+          ? prev
+          : next,
+      );
     };
     update();
 
