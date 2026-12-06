@@ -272,7 +272,7 @@ function SkyPanel({
       }}
       role={isFront ? "dialog" : undefined}
       aria-modal={isFront || undefined}
-      aria-hidden={box.parked || leaving ? true : undefined}
+      aria-hidden={box.parked ? true : undefined}
       aria-labelledby={isFront ? `sky-drawer-title-${panel.id}` : undefined}
     >
       <button
