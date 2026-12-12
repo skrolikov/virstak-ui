@@ -59,7 +59,7 @@
   width: min(34em, 100%);
   padding: clamp(22px, 3.2cqh, 36px) clamp(22px, 3cqw, 40px);
   text-align: center;
-  border-radius: 28px;
+  border-radius: var(--radius-xl);
   background: rgba(8, 14, 20, 0.46);
   border: 1px solid rgba(255, 255, 255, 0.16);
   box-shadow:
@@ -148,7 +148,7 @@
   gap: 8px;
   min-height: 42px;
   padding: 0 18px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   font: inherit;
   font-size: 15px;
   font-weight: 750;

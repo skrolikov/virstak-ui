@@ -4,7 +4,16 @@ import {
   useState,
   type MouseEvent as ReactMouseEvent,
 } from "react";
-import { ChevronLeft, PanelRightClose, Pin, X } from "lucide-react";
+import {
+  CalendarDays,
+  ChevronLeft,
+  ClipboardList,
+  PanelRightClose,
+  Pin,
+  SquareCheckBig,
+  Wrench,
+  X,
+} from "lucide-react";
 
 import { Button } from "../Button/Button";
 import { cx } from "../lib/cx";
@@ -13,9 +22,44 @@ import { useEscapeLayer } from "../overlay/useEscapeLayer";
 import { useScrollLock } from "../overlay/useScrollLock";
 
 import styles from "./SkyDrawer.module.css";
-import { layoutStack, type SkyBox } from "./sky-layout";
+import { layoutStack, DRAWER_RAIL, type SkyBox } from "./sky-layout";
 import { useSkyPresence, type SkyLive } from "./useSkyPresence";
 import { useSkyDrawer } from "./useSkyDrawer";
+
+const RAIL_ICONS = [Wrench, SquareCheckBig, ClipboardList, CalendarDays];
+const RAIL_TONES = ["#d7f3e3", "#d7e6fb", "#f8e4d0", "#e5f6ee"];
+
+function PinRail({
+  items,
+  frontId,
+  onOpen,
+}: {
+  items: { id: string; titleText: string }[];
+  frontId: string | null;
+  onOpen: (id: string) => void;
+}) {
+  if (items.length === 0) return null;
+  return (
+    <div className={styles.pinRail} aria-label="Закреплённые панели">
+      {items.map((pin, index) => {
+        const Icon = RAIL_ICONS[index % RAIL_ICONS.length];
+        return (
+          <button
+            key={pin.id}
+            type="button"
+            className={cx(styles.pinRailBtn, frontId === pin.id && styles.pinRailBtnOn)}
+            title={pin.titleText}
+            aria-label={`Открыть «${pin.titleText}»`}
+            style={{ background: RAIL_TONES[index % RAIL_TONES.length] }}
+            onClick={() => onOpen(pin.id)}
+          >
+            <Icon size={16} />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 export function SkyDrawerHost() {
   const {
@@ -28,12 +72,14 @@ export function SkyDrawerHost() {
     togglePin,
     hiddenPins,
     restorePin,
+    setWidth,
   } = useSkyDrawer();
   const live = useSkyPresence(stack);
   const targets = useRef(new Map<string, SkyBox>());
   const [viewport, setViewport] = useState(() =>
     typeof window === "undefined" ? 1280 : window.innerWidth,
   );
+  const [dragId, setDragId] = useState<string | null>(null);
   const active = live.filter((item) => item.phase !== "leave");
   const activeFrontIndex = frontId
     ? active.findIndex((item) => item.panel.id === frontId)
@@ -58,13 +104,20 @@ export function SkyDrawerHost() {
     (live.length === 0 && hiddenPins.length === 0) ||
     typeof document === "undefined"
   ) {
+    if (typeof document !== "undefined") {
+      document.documentElement.style.setProperty("--drawer-rail", "0px");
+    }
     return null;
   }
 
+  const railInset =
+    pinnedIds.length > 0 || hiddenPins.length > 0 ? DRAWER_RAIL : 0;
   const laid = layoutStack(
     active.map((item) => item.panel),
     viewport,
     activeFrontIndex,
+    railInset,
+    dragId,
   );
   active.forEach((item, index) => {
     const box = laid[index];
@@ -80,35 +133,42 @@ export function SkyDrawerHost() {
     if (event.target === event.currentTarget) closeAll();
   };
 
-  const tray = hiddenPins.length > 0 ? (
-    <div className={styles.tray}>
-      {hiddenPins.map((pin) => (
-        <div key={pin.id} className={styles.trayItem}>
-          <button
-            type="button"
-            className={styles.trayOpen}
-            title={pin.titleText}
-            aria-label={`Открыть «${pin.titleText}»`}
-            onClick={() => restorePin(pin.id)}
-          >
-            <Pin size={14} fill="currentColor" />
-            <span>{pin.titleText}</span>
-          </button>
-          <button
-            type="button"
-            className={styles.trayDismiss}
-            aria-label={`Открепить «${pin.titleText}»`}
-            onClick={() => togglePin(pin.id)}
-          >
-            <X size={12} />
-          </button>
-        </div>
-      ))}
-    </div>
-  ) : null;
+  const docked = active.flatMap((item) => {
+    const box = boxFor(item, laid, active, targets.current);
+    if (!box?.folded || box.parked) return [];
+    return [{ id: item.panel.id, titleText: item.panel.titleText }];
+  });
+  const pinnedItems = pinnedIds.flatMap((id) => {
+    const live = active.find((item) => item.panel.id === id);
+    const hidden = hiddenPins.find((pin) => pin.id === id);
+    const titleText = live?.panel.titleText ?? hidden?.titleText;
+    if (!titleText) return [];
+    return [{ id, titleText }];
+  });
+  const pinItems = [
+    ...pinnedItems,
+    ...docked.filter((item) => !pinnedIds.includes(item.id)),
+  ];
+  const pinRail = (
+    <PinRail
+      items={pinItems}
+      frontId={frontId}
+      onOpen={(id) => {
+        if (hiddenPins.some((item) => item.id === id)) restorePin(id);
+        else focusLevel(id);
+      }}
+    />
+  );
+
+  if (typeof document !== "undefined") {
+    document.documentElement.style.setProperty(
+      "--drawer-rail",
+      pinItems.length > 0 ? `${DRAWER_RAIL}px` : "0px",
+    );
+  }
 
   if (live.length === 0) {
-    return <OverlayPortal>{tray}</OverlayPortal>;
+    return pinRail ? <OverlayPortal>{pinRail}</OverlayPortal> : null;
   }
 
   return (
@@ -162,24 +222,33 @@ export function SkyDrawerHost() {
           </div>
         ) : null}
 
-        {live.map((item, index) => (
+        {live.map((item, index) => {
+          const pinned = pinnedIds.includes(item.panel.id);
+          const box = boxFor(item, laid, active, targets.current);
+          if (box?.folded && !box.parked) return null;
+          return (
           <SkyPanel
             key={item.panel.id}
             item={item}
-            box={boxFor(item, laid, active, targets.current)}
+            box={box}
             parentTitle={parentTitle(item, active, activeFrontIndex)}
             showCrumbs={showCrumbs}
             stackIndex={stackIndex(item, active)}
-            pinned={pinnedIds.includes(item.panel.id)}
+            pinned={pinned}
             elevated={item.phase === "leave" ? 80 + index : 20 + index}
             onFocusLevel={() => focusLevel(item.panel.id)}
             onTogglePin={() => togglePin(item.panel.id)}
             onClose={() => close(item.panel.id)}
             onBack={() => close()}
+            onResize={(width) => setWidth(item.panel.id, width)}
+            onDragStart={() => setDragId(item.panel.id)}
+            onDragEnd={() => setDragId((current) => (current === item.panel.id ? null : current))}
+            dragging={dragId === item.panel.id}
           />
-        ))}
+          );
+        })}
       </div>
-      {tray}
+      {pinRail}
     </>
     </OverlayPortal>
   );
@@ -231,6 +300,10 @@ function SkyPanel({
   onTogglePin,
   onClose,
   onBack,
+  onResize,
+  onDragStart,
+  onDragEnd,
+  dragging,
 }: {
   item: SkyLive;
   box: SkyBox;
@@ -243,6 +316,10 @@ function SkyPanel({
   onTogglePin: () => void;
   onClose: () => void;
   onBack: () => void;
+  onResize: (width: number) => void;
+  onDragStart: () => void;
+  onDragEnd: () => void;
+  dragging: boolean;
 }) {
   const { panel, phase } = item;
   const leaving = phase === "leave";
@@ -264,6 +341,7 @@ function SkyPanel({
         spine && styles.folded,
         isFront && styles.front,
         pinned && styles.pinned,
+        dragging && styles.panelResizing,
       )}
       style={{
         width: box.width,
@@ -275,6 +353,34 @@ function SkyPanel({
       aria-hidden={box.parked ? true : undefined}
       aria-labelledby={isFront ? `sky-drawer-title-${panel.id}` : undefined}
     >
+      {isFront ? (
+        <div
+          className={styles.resizeHandle}
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Изменить ширину"
+          onPointerDown={(event) => {
+            if (event.button !== 0) return;
+            event.preventDefault();
+            event.stopPropagation();
+            onDragStart();
+            const startX = event.clientX;
+            const startWidth = box.width;
+            const move = (pointer: PointerEvent) => {
+              onResize(startWidth + (startX - pointer.clientX));
+            };
+            const up = () => {
+              window.removeEventListener("pointermove", move);
+              window.removeEventListener("pointerup", up);
+              window.removeEventListener("pointercancel", up);
+              onDragEnd();
+            };
+            window.addEventListener("pointermove", move);
+            window.addEventListener("pointerup", up);
+            window.addEventListener("pointercancel", up);
+          }}
+        />
+      ) : null}
       <button
         type="button"
         className={styles.spine}
@@ -307,10 +413,15 @@ function SkyPanel({
 
       <div
         className={styles.sheet}
-        style={{ width: box.rest, minWidth: box.rest }}
+        style={
+          box.folded
+            ? { width: box.rest, minWidth: box.rest }
+            : { width: "100%", minWidth: 0 }
+        }
         inert={box.folded || leaving ? true : undefined}
         aria-hidden={box.folded || leaving ? true : undefined}
       >
+        <div className={styles.sheetMain}>
         <div
           className={cx(
             styles.header,
@@ -318,20 +429,27 @@ function SkyPanel({
           )}
         >
           <div className={styles.headerTop}>
-            <div className={styles.heading}>
-              {parent ? (
-                <button type="button" className={styles.backLink} onClick={onBack}>
-                  <ChevronLeft size={14} />
-                  <span>{parent}</span>
-                </button>
-              ) : null}
-              <h2 id={`sky-drawer-title-${panel.id}`} className={styles.title}>
-                {panel.title}
-              </h2>
-              {panel.description ? (
-                <p className={styles.description}>{panel.description}</p>
-              ) : null}
-            </div>
+            {panel.kicker ? (
+              <div className={styles.kickerSlot}>{panel.kicker}</div>
+            ) : (
+              <div className={styles.heading}>
+                {parent ? (
+                  <button type="button" className={styles.backLink} onClick={onBack}>
+                    <ChevronLeft size={14} />
+                    <span>{parent}</span>
+                  </button>
+                ) : null}
+                <h2 id={`sky-drawer-title-${panel.id}`} className={styles.title}>
+                  {panel.title}
+                </h2>
+                {panel.description ? (
+                  <p className={styles.description}>{panel.description}</p>
+                ) : null}
+              </div>
+            )}
+            {panel.headerActions ? (
+              <div className={styles.headerToolbar}>{panel.headerActions}</div>
+            ) : null}
             <div className={styles.chrome}>
               {isFront ? (
                 <Button
@@ -374,9 +492,20 @@ function SkyPanel({
               </Button>
             </div>
           </div>
-          {panel.headerActions ? (
-            <div className={styles.headerToolbar}>{panel.headerActions}</div>
+          {panel.kicker ? (
+            <div className={styles.heading}>
+              {parent ? (
+                <button type="button" className={styles.backLink} onClick={onBack}>
+                  <ChevronLeft size={14} />
+                  <span>{parent}</span>
+                </button>
+              ) : null}
+              <h2 id={`sky-drawer-title-${panel.id}`} className={styles.title}>
+                {panel.title}
+              </h2>
+            </div>
           ) : null}
+          {panel.tabs ? <div className={styles.tabRow}>{panel.tabs}</div> : null}
         </div>
         <div
           className={cx(styles.body, box.stage && isFront && styles.bodyStage)}
@@ -384,6 +513,8 @@ function SkyPanel({
           {panel.content}
         </div>
         {panel.footer ? <div className={styles.footer}>{panel.footer}</div> : null}
+        </div>
+        {panel.aside ? <div className={styles.aside}>{panel.aside}</div> : null}
       </div>
     </aside>
   );

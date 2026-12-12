@@ -23,6 +23,12 @@ export type SkyDrawerPanelOptions = {
   footer?: ReactNode;
   /** Extra header controls rendered before the close button. */
   headerActions?: ReactNode;
+  /** Meta row above the title: number, status, priority. Sits beside the window buttons. */
+  kicker?: ReactNode;
+  /** Tabs under the title. */
+  tabs?: ReactNode;
+  /** Full-height column beside the header and body. */
+  aside?: ReactNode;
   /**
    * Durable panel. The host adapter writes it to history so refresh and Back
    * restore or close one level.
@@ -40,6 +46,9 @@ export type SkyDrawerPanel = {
   content: ReactNode;
   footer?: ReactNode;
   headerActions?: ReactNode;
+  kicker?: ReactNode;
+  tabs?: ReactNode;
+  aside?: ReactNode;
 };
 
 export type SkyDrawerContextValue = {
@@ -62,6 +71,8 @@ export type SkyDrawerContextValue = {
   hidePin: (id: string) => void;
   /** Open a parked pin on the current page. */
   restorePin: (id: string) => void;
+  /** Live resize of an open sheet. */
+  setWidth: (id: string, width: number) => void;
 };
 
 export type SkyDrawerAdapter = {
@@ -73,4 +84,8 @@ export type SkyDrawerAdapter = {
   panelId: (ref: SkyDurableRef) => string;
   sameRef: (a: SkyDurableRef, b: SkyDurableRef) => boolean;
   serialize: (refs: SkyDurableRef[]) => string;
+  /** Saved width for this drawer kind, for the current user. */
+  widthFor?: (kind: string) => number | undefined;
+  /** Persist a resized width for the current user. */
+  rememberWidth?: (kind: string, width: number) => void;
 };

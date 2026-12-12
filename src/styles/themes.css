@@ -7,10 +7,24 @@
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --color-bg: #0b0c0f;
-  --color-surface: #14161b;
-  --color-surface-raised: #1b1e25;
-  --color-surface-hover: #22262f;
+  --color-bg: #23262b;
+  --color-surface: #2b2f35;
+  --color-surface-raised: #333333;
+  --color-surface-hover: #444444;
+
+  --color-text: #f4f5f7;
+  --color-text-secondary: #9298a5;
+  --color-text-muted: #6b7280;
+  --color-text-inverse: #0b0c0f;
+
+  --canvas-bg: #222222;
+  --sheet-bg: #222;
+  --wash-neutral: #343840;
+  --wash-info: #243446;
+  --wash-warning: #3a3228;
+  --wash-success: #24362e;
+  --wash-brand: #24362e;
+  --wash-danger: #3a2628;
   --color-text: #f4f5f7;
   --color-text-secondary: #9298a5;
   --color-text-muted: #6b7280;
@@ -29,10 +43,12 @@
 
 [data-theme="light"] {
   color-scheme: light;
-  --color-bg: #f4f5f7;
-  --color-surface: #ffffff;
-  --color-surface-raised: #ffffff;
-  --color-surface-hover: #eef0f4;
+  --color-bg: #f3f4f6;
+  --color-surface: #f6f6f6;
+  --color-surface-raised: #fafafa;
+  --color-surface-hover: #eef0f2;
+  --canvas-bg: #f3f4f6;
+  --sheet-bg: #ffffff;
   --color-text: #0b0c0f;
   --color-text-secondary: #5b6372;
   --color-text-muted: #8a93a3;

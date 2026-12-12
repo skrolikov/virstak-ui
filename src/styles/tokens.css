@@ -23,6 +23,32 @@
   --color-danger: #e5484d;
   --color-info: #36a9e1;
 
+  /* Event chips — pastel, separate from button status colors */
+  --event-lavender-bg: #e7e3f6;
+  --event-lavender-ink: #3c355c;
+  --event-sage-bg: #dcecdf;
+  --event-sage-ink: #1e4634;
+  --event-peach-bg: #f8e4d2;
+  --event-peach-ink: #6a3b1c;
+  --event-mint-bg: #d4f1e6;
+  --event-mint-ink: #145246;
+
+  /* Shell */
+  --ink-bg: #141518;
+  --ink-text: #f4f5f7;
+  --ink-muted: #9aa1ad;
+  --ink-hover: rgba(255, 255, 255, 0.08);
+  --ink-active: rgba(80, 186, 136, 0.24);
+  --ink-border: rgba(255, 255, 255, 0.08);
+  --canvas-bg: #f3f4f6;
+  --sheet-bg: #ffffff;
+  --wash-neutral: #f7f8fa;
+  --wash-info: #e7f1fb;
+  --wash-warning: #f8efe4;
+  --wash-success: #e6f5ee;
+  --wash-brand: #e7f6ee;
+  --wash-danger: #fdecec;
+
   /* Borders */
   --color-border: rgba(255, 255, 255, 0.08);
   --color-border-strong: rgba(255, 255, 255, 0.14);
@@ -31,11 +57,11 @@
   /* Overlay */
   --color-overlay: rgba(11, 12, 15, 0.72);
 
-  /* Radius */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 18px;
-  --radius-xl: 24px;
+  /* Radius — only this scale: 20, 15, 10, 5 */
+  --radius-sm: 5px;
+  --radius-md: 10px;
+  --radius-lg: 15px;
+  --radius-xl: 20px;
   --radius-full: 9999px;
 
   /* Spacing */

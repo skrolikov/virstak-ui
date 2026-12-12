@@ -16,18 +16,19 @@ export type SelectProps = SelectHTMLAttributes<HTMLSelectElement> & {
   error?: string;
   options: SelectOption[];
   placeholder?: string;
+  appearance?: "plain";
 };
 
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(
   function Select(
-    { label, hint, error, options, placeholder, className, id, ...props },
+    { label, hint, error, options, placeholder, className, id, appearance, ...props },
     ref,
   ) {
     const generatedId = useId();
     const selectId = id ?? generatedId;
 
     return (
-      <label className={cx(styles.field, className)} htmlFor={selectId}>
+      <label className={cx(styles.field, appearance === "plain" && styles.plain, className)} htmlFor={selectId}>
         {label ? <span className={styles.label}>{label}</span> : null}
         <select
           ref={ref}

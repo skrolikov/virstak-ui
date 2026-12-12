@@ -4,10 +4,12 @@ import type { SkyDrawerPanel } from "./types";
 export const SKY_MOVE_MS = 220;
 
 const PEEK = 46;
-const PEEK_MIN = 32;
 const GAP = 8;
+const SIDE_GAP = 12;
 const EDGE = 12;
-const STAGE_FRAME = 56;
+const MIN_SHEET = 300;
+/** Width of the pinned-drawer rail. Sheets only inset by this when the rail is open. */
+export const DRAWER_RAIL = 52;
 
 export type SkyBox = {
   width: number;
@@ -43,13 +45,15 @@ export function layoutStack(
   panels: SkyDrawerPanel[],
   viewport: number,
   frontIndex = panels.length - 1,
+  railInset = 0,
+  lockId: string | null = null,
 ): SkyBox[] {
   if (panels.length === 0) return [];
   if (frontIndex < 0) return layoutDock(panels, viewport);
 
   const visual = panels.filter((_, index) => index !== frontIndex);
   visual.push(panels[frontIndex]);
-  const boxes = layoutVisual(visual, viewport);
+  const boxes = layoutVisual(visual, viewport, railInset, lockId);
   const byId = new Map(visual.map((panel, index) => [panel.id, boxes[index]]));
   return panels.map((panel) => byId.get(panel.id) ?? boxes[0]);
 }
@@ -69,11 +73,15 @@ function layoutDock(panels: SkyDrawerPanel[], viewport: number): SkyBox[] {
   }));
 }
 
-function layoutVisual(panels: SkyDrawerPanel[], viewport: number): SkyBox[] {
+function layoutVisual(
+  panels: SkyDrawerPanel[],
+  viewport: number,
+  railInset = 0,
+  lockId: string | null = null,
+): SkyBox[] {
   const count = panels.length;
   const compact = viewport < 768;
   const top = panels[count - 1];
-  const frame = viewport < 900 ? 8 : STAGE_FRAME;
 
   if (compact) {
     const width = Math.max(280, viewport - 16);
@@ -91,76 +99,54 @@ function layoutVisual(panels: SkyDrawerPanel[], viewport: number): SkyBox[] {
     });
   }
 
-  const peek = fitPeek(count - 1, Boolean(top.stage), top.width, viewport, frame);
-  const topPlace = placePanel(top, count - 1, peek, viewport, frame);
-
-  return panels.map((panel, index) => {
-    const isTop = index === count - 1;
-    const own = placePanel(panel, index, peek, viewport, frame);
-    if (isTop) {
-      return {
-        width: topPlace.width,
-        right: topPlace.right,
-        rest: topPlace.width,
-        folded: false,
-        parked: false,
-        stage: Boolean(panel.stage),
-        alignStage: Boolean(panel.stage),
-      };
-    }
-
-    const depth = count - 1 - index;
-    return {
-      width: peek,
-      right:
-        topPlace.right + topPlace.width + GAP + (depth - 1) * (peek + GAP),
-      rest: own.width,
-      folded: true,
-      parked: false,
-      stage: false,
-      alignStage: Boolean(top.stage),
-    };
-  });
-}
-
-function fitPeek(
-  older: number,
-  stage: boolean,
-  wanted: number,
-  viewport: number,
-  frame: number,
-) {
-  if (older <= 0) return PEEK;
-  const side = stage ? frame + EDGE : EDGE * 2;
-  const minTop = Math.min(wanted, stage ? viewport - frame * 2 : 360);
-  const available = viewport - side - Math.max(280, minTop);
-  const needed = older * (PEEK + GAP);
-  if (needed <= available) return PEEK;
-  return Math.max(PEEK_MIN, Math.floor(available / older - GAP));
-}
-
-function placePanel(
-  panel: SkyDrawerPanel,
-  older: number,
-  peek: number,
-  viewport: number,
-  frame: number,
-) {
-  const reserve = older > 0 ? older * (peek + GAP) : 0;
-
-  if (panel.stage) {
-    const right = frame;
-    const leftInset = older > 0 ? EDGE + reserve : frame;
-    return {
-      width: Math.max(300, viewport - right - leftInset),
-      right,
-    };
-  }
-
-  const right = EDGE;
-  const width = Math.min(
-    panel.width,
-    Math.max(280, viewport - EDGE - right - reserve),
+  const edge = railInset > 0 ? EDGE + railInset : EDGE;
+  const available = Math.max(MIN_SHEET, viewport - edge - EDGE);
+  const widths = fitRow(
+    panels.map((panel) => panel.width),
+    available,
+    panels.findIndex((panel) => panel.id === lockId),
   );
-  return { width, right };
+  let cursor = edge;
+  const boxes: SkyBox[] = new Array(count);
+  for (let index = count - 1; index >= 0; index -= 1) {
+    const width = widths[index];
+    boxes[index] = {
+      width,
+      right: cursor,
+      rest: width,
+      folded: false,
+      parked: false,
+      stage: Boolean(panels[index].stage),
+      alignStage: Boolean(top.stage) && count === 1,
+    };
+    cursor += width + SIDE_GAP;
+  }
+  return boxes;
+}
+
+/** Keep every open sheet on screen. The card being dragged keeps its width; the others give way. */
+function fitRow(wanted: number[], available: number, lockIndex = -1) {
+  const count = wanted.length;
+  const gaps = SIDE_GAP * Math.max(0, count - 1);
+  const widths = wanted.map((width) =>
+    Math.min(Math.max(width, MIN_SHEET), available),
+  );
+  let overflow =
+    widths.reduce((sum, width) => sum + width, 0) + gaps - available;
+  if (overflow <= 0) return widths;
+
+  const order = widths.map((_, index) => index).filter((index) => index !== lockIndex);
+  if (lockIndex >= 0) order.push(lockIndex);
+  for (const index of order) {
+    if (overflow <= 0) break;
+    const room = widths[index] - MIN_SHEET;
+    if (room <= 0) continue;
+    const shrink = Math.min(room, overflow);
+    widths[index] -= shrink;
+    overflow -= shrink;
+  }
+  if (overflow <= 0) return widths;
+
+  const scale = (available - gaps) / widths.reduce((sum, width) => sum + width, 0);
+  return widths.map((width) => Math.max(220, Math.floor(width * scale)));
 }

@@ -13,7 +13,7 @@ main {
 }
 section {
   display: flex;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
   margin-block: 24px;
 }

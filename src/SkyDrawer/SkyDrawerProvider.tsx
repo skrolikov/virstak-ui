@@ -68,11 +68,14 @@ function toPanel(id: string, options: SkyDrawerPanelOptions): SkyDrawerPanel {
       options.titleText ??
       (typeof options.title === "string" ? options.title : "Панель"),
     description: options.description,
-    width: options.width ?? DEFAULT_SKY_WIDTH,
+    width: options.width ?? (options.stage ? 1080 : DEFAULT_SKY_WIDTH),
     stage: options.stage ?? false,
     content: options.content,
     footer: options.footer,
     headerActions: options.headerActions,
+    kicker: options.kicker,
+    tabs: options.tabs,
+    aside: options.aside,
   };
 }
 
@@ -125,19 +128,25 @@ export function SkyDrawerProvider({
     });
   }
 
+  const [widths, setWidths] = useState<Record<string, number>>({});
+  const widthsRef = useRef(widths);
+  widthsRef.current = widths;
+
   const durableEntries = useMemo(
     () =>
       adapter.durableRefs.flatMap((ref) => {
         const options = adapter.resolveDurable(ref);
         if (!options) return [];
+        const panel = toPanel(options.id ?? adapter.panelId(ref), options);
+        const saved = widths[ref.kind] ?? adapter.widthFor?.(ref.kind);
         return [
           {
-            panel: toPanel(options.id ?? adapter.panelId(ref), options),
+            panel: typeof saved === "number" ? { ...panel, width: saved } : panel,
             ref,
           } satisfies DurableEntry,
         ];
       }),
-    [adapter],
+    [adapter, widths],
   );
   const durableEntriesRef = useRef(durableEntries);
   durableEntriesRef.current = durableEntries;
@@ -294,7 +303,7 @@ export function SkyDrawerProvider({
           : frontIndexOf(current, pinnedRef.current, openedPinRef.current);
       if (index < 0) return;
 
-      if (id === undefined && pinned.has(current[index].id)) {
+      if (pinned.has(current[index].id)) {
         setOpenedPinId(null);
         return;
       }
@@ -441,6 +450,24 @@ export function SkyDrawerProvider({
     [open],
   );
 
+  const setWidth = useCallback((id: string, width: number) => {
+    const nextWidth = Math.round(
+      Math.min(Math.max(width, 380), Math.max(420, window.innerWidth - 32)),
+    );
+    const entry = durableEntriesRef.current.find((item) => item.panel.id === id);
+    const kind = entry?.ref.kind ?? id;
+    setWidths((prev) => ({ ...prev, [kind]: nextWidth, [id]: nextWidth }));
+    setEphemeral((current) => {
+      if (!current.some((panel) => panel.id === id)) return current;
+      const next = current.map((panel) =>
+        panel.id === id ? { ...panel, width: nextWidth } : panel,
+      );
+      ephemeralRef.current = next;
+      return next;
+    });
+    adapterRef.current.rememberWidth?.(kind, nextWidth);
+  }, []);
+
   const value = useMemo(
     () => ({
       stack,
@@ -456,6 +483,7 @@ export function SkyDrawerProvider({
       hiddenPins,
       hidePin,
       restorePin,
+      setWidth,
     }),
     [
       stack,
@@ -471,6 +499,7 @@ export function SkyDrawerProvider({
       hiddenPins,
       hidePin,
       restorePin,
+      setWidth,
     ],
   );
 

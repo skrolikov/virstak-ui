@@ -40,6 +40,27 @@
   box-shadow: 0 0 0 3px var(--color-focus-ring);
 }
 
+.plain .label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.plain .control {
+  min-height: 36px;
+  padding: 0 2px;
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.plain .control:focus-within {
+  border-bottom-color: var(--color-brand);
+  box-shadow: none;
+}
+
 .controlError {
   border-color: var(--color-danger);
 }

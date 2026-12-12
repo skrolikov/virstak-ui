@@ -134,6 +134,7 @@ export function VirtualList<T>({
     if (!observeEnd || !node || !root) return;
     const observer = new IntersectionObserver(
       (entries) => {
+        if (root.scrollHeight <= root.clientHeight + 8) return;
         if (entries.some((entry) => entry.isIntersecting)) endReachedRef.current?.();
       },
       { root, rootMargin: "280px" },

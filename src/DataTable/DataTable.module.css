@@ -19,7 +19,7 @@
   min-height: 0;
   overflow: hidden;
   border: 1px solid var(--color-border);
-  border-radius: 19px;
+  border-radius: var(--radius-xl);
   background: color-mix(in srgb, var(--color-surface) 82%, transparent);
 }
 
@@ -107,7 +107,7 @@
   height: 32px;
   padding: 0 var(--space-3);
   border: 1px solid var(--color-brand);
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--color-surface-raised);
   color: var(--color-text);
   font-size: var(--text-sm);

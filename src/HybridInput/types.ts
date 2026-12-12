@@ -58,6 +58,7 @@ export type HybridSearchProps = HybridCommonProps & {
    * inline — значение в самом input, можно править и искать
    */
   mode?: "chip" | "inline";
+  appearance?: "plain";
 };
 
 export type HybridTagsProps = HybridCommonProps & {
@@ -66,6 +67,7 @@ export type HybridTagsProps = HybridCommonProps & {
   value: HybridOption[];
   onChange: (value: HybridOption[]) => void;
   filter?: HybridFilterFn;
+  appearance?: "plain";
 };
 
 export type HybridMoneyProps = HybridCommonProps & {

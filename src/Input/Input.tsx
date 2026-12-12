@@ -15,6 +15,7 @@ export type InputProps = InputHTMLAttributes<HTMLInputElement> & {
   error?: string;
   leftAddon?: ReactNode;
   rightAddon?: ReactNode;
+  appearance?: "plain";
 };
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
@@ -24,6 +25,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
     error,
     leftAddon,
     rightAddon,
+    appearance,
     className,
     id,
     disabled,
@@ -35,7 +37,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   const inputId = id ?? generatedId;
 
   return (
-    <label className={cx(styles.field, className)} htmlFor={inputId}>
+    <label className={cx(styles.field, appearance === "plain" && styles.plain, className)} htmlFor={inputId}>
       {label ? <span className={styles.label}>{label}</span> : null}
       <span
         className={cx(styles.control, Boolean(error) && styles.controlError)}

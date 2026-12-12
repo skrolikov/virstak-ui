@@ -51,6 +51,8 @@ export type DataTableProps<TData> = {
   filterPlaceholder?: string;
   /** Set false to hide the search field. */
   searchable?: boolean;
+  /** Set false to hide the table toolbar. The page toolbar owns search and tools. */
+  toolbar?: boolean;
   /** Controlled filter value. */
   globalFilter?: string;
   /** Callback when filter changes. */
@@ -90,6 +92,7 @@ export function DataTable<TData>({
   className,
   filterPlaceholder = "Поиск…",
   searchable = true,
+  toolbar = true,
   globalFilter: controlledFilter,
   onFilterChange,
   onRowClick,
@@ -226,7 +229,7 @@ export function DataTable<TData>({
   useEffect(() => {
     const node = endRef.current;
     const root = scrollerRef.current;
-    if (!node || !root || !windowed) return;
+    if (!node || !root) return;
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) endReachedRef.current?.();
@@ -294,7 +297,7 @@ export function DataTable<TData>({
 
   return (
     <div ref={wrapRef} className={cx(styles.wrap, className)}>
-      {(searchable || windowed) && (
+      {toolbar && (searchable || windowed) && (
         <div className={styles.toolbar} data-table-toolbar="">
           {searchable && (
             <div className={styles.filter}>

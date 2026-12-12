@@ -33,6 +33,7 @@ export function TagsHybrid({
   value,
   onChange,
   filter = defaultHybridFilter,
+  appearance,
 }: HybridTagsProps) {
   const fieldId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -41,7 +42,7 @@ export function TagsHybrid({
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const [creating, setCreating] = useState(false);
-  const coords = usePopoverMenu(open, rootRef);
+  const coords = usePopoverMenu(open, rootRef, menuRef);
 
   const selectedIds = useMemo(
     () => new Set(value.map((item) => item.id)),
@@ -139,7 +140,7 @@ export function TagsHybrid({
   };
 
   return (
-    <div className={cx(styles.field, className)}>
+    <div className={cx(styles.field, appearance === "plain" && styles.plain, className)}>
       {label ? (
         <label className={styles.label} htmlFor={fieldId}>
           {label}
@@ -198,6 +199,7 @@ export function TagsHybrid({
               top: coords.top,
               left: coords.left,
               width: coords.width,
+              maxHeight: coords.maxHeight,
             }}
             role="listbox"
           >
